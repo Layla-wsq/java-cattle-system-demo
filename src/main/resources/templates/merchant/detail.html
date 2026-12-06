@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('商户详情')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('merchant')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar(${merchant.name}, '该商户的订单、供货肉品批次与配送情况')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span class="mono" th:text="${merchant.code}"></span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/merchants}">返回列表</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3" style="font-size:13px">
+                    <div class="col-md-3"><span class="text-muted">业态</span>
+                        <div th:text="${@view.orDash(merchant.category)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">联系人</span>
+                        <div th:text="${@view.orDash(merchant.contactName)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">电话</span>
+                        <div th:text="${@view.orDash(merchant.phone)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">地址</span>
+                        <div th:text="${@view.orDash(merchant.address)}"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">供货订单（<span th:text="${#lists.size(orders)}"></span> 单）</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>订单号</th><th>下单时间</th><th>要求送达</th><th>明细</th>
+                    <th class="num">金额</th><th>状态</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(orders)}">
+                        <td colspan="6" class="empty-state">该商户暂无订单</td>
+                    </tr>
+                    <tr th:each="o : ${orders}">
+                        <td class="mono" th:text="${o.orderNo}"></td>
+                        <td th:text="${@view.dt(o.orderTime)}"></td>
+                        <td th:text="${@view.dt(o.requiredTime)}"></td>
+                        <td style="font-size:12px">
+                            <span th:each="it : ${itemsByOrder[o.id]}"
+                                  th:text="${it.cutType.label} + ' ' + ${@view.num(it.demandWeight)} + 'kg；'"></span>
+                        </td>
+                        <td class="num" th:text="${@view.money(o.totalAmount)}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${o.status.color}"
+                                  th:text="${o.status.label}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">供货肉品批次（<span th:text="${#lists.size(batches)}"></span> 批）</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>批次编号</th><th>来源黄牛</th><th>部位</th><th class="num">重量</th>
+                    <th>状态</th><th>配送时间</th><th>签收时间</th><th>上桌时间</th><th>鲜度</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(batches)}">
+                        <td colspan="9" class="empty-state">暂无供货批次</td>
+                    </tr>
+                    <tr th:each="b : ${batches}">
+                        <td class="mono" th:text="${b.batchNo}"></td>
+                        <td class="mono"><a th:href="@{/cattle/{id}(id=${b.cattle.id})}"
+                                            th:text="${b.cattle.cattleNo}"></a></td>
+                        <td th:text="${b.cutType.label}"></td>
+                        <td class="num" th:text="${@view.num(b.weightKg)}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${b.status.color}"
+                                  th:text="${b.status.label}"></span></td>
+                        <td th:text="${deliveryByBatch[b.id] == null ? '—' : @view.dt(deliveryByBatch[b.id].dispatchTime)}"></td>
+                        <td th:text="${deliveryByBatch[b.id] == null ? '—' : @view.dt(deliveryByBatch[b.id].signedTime)}"></td>
+                        <td th:text="${deliveryByBatch[b.id] == null ? '—' : @view.dt(deliveryByBatch[b.id].servedTime)}"></td>
+                        <td style="font-size:12.5px">
+                            <span th:with="f=${freshness[b.id]}">
+                                <span th:if="${f != null}" class="badge-status"
+                                      th:classappend="'badge-soft-' + ${f.level.color}"
+                                      th:text="${f.level.label}"></span>
+                                <span th:if="${f == null}" class="text-muted">未出库</span>
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

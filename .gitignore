@@ -1,0 +1,66 @@
+# ============================================================================
+# CHMSTS .gitignore
+# 原则：源码 / 文档 / 静态资源 / 构建脚本入库；构建产物、运行期数据、本机工具链不入库。
+# ============================================================================
+
+# ---- 构建输出 ----
+target/
+build/
+*.class
+hs_err_pid*
+replay_pid*
+
+# ---- 本地工具链（项目内自带 Maven、浏览器抓图 profile，不属于源码树）----
+.tools/
+# 注意：Maven Wrapper（mvnw / mvnw.cmd / .mvn/wrapper/*）是源码的一部分，必须入库。
+# 本项目用 only-script 模式，无需 maven-wrapper.jar；
+# 若将来切换成 jar 模式，请删除下面这行注释并取消忽略。
+# .mvn/wrapper/maven-wrapper.jar
+
+# ---- 运行期数据（H2 文件库 + 合成数据导出 + 一致性报告，均可由生成器重现）----
+# 如需把"证据数据"一起入库做留档，把下面这一行注释掉即可（约 350 KB）
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.h2.db
+
+# ---- 日志与进程 ----
+logs/
+*.log
+*.pid
+
+# ---- 本地/个人配置（含密钥，禁止入库）----
+.env
+.env.*
+application-local.yml
+application-local.properties
+*.pem
+*.p12
+*.jks
+
+# ---- IDE / 编辑器 ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+*.swp
+*~
+
+# ---- 操作系统 ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- 补丁 / 备份 / 临时 ----
+*.orig
+*.rej
+*.bak
+*.tmp
+.audit-acl/

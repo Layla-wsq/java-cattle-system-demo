@@ -1,0 +1,679 @@
+/* ==========================================================================
+   CHMSTS 黄牛蓄养管理与屠宰溯源系统 — 全局样式
+   设计原则：现代后台管理系统风格，扁平、克制、无大面积渐变与装饰动画。
+   ========================================================================== */
+
+:root {
+    --brand: #a63a2b;
+    --brand-dark: #8b2f22;
+    --brand-soft: #fdf1ee;
+    --sidebar-bg: #1b2026;
+    --sidebar-bg-hover: #262d35;
+    --sidebar-text: #b9c2cc;
+    --sidebar-text-active: #ffffff;
+    --page-bg: #f4f6f8;
+    --card-border: #e3e7ec;
+    --text-main: #23272b;
+    --text-muted: #6b7480;
+    --topbar-height: 60px;
+    --sidebar-width: 232px;
+    /* 折叠动画：宽度、内边距、文字收起共用同一时长与缓动，避免各走各的 */
+    --sidebar-width-collapsed: 64px;
+    --sidebar-duration: .18s;
+    --sidebar-easing: cubic-bezier(.4, 0, .2, 1);
+    /* 导航容器自身左右内边距（折叠居中的计算要扣掉它） */
+    --sidebar-nav-pad-x: 10px;
+    --sidebar-item-pad: 12px;
+    /* 折叠时让 18px 图标在侧栏内真正居中：(64 - 2*10 - 18)/2 = 13 */
+    --sidebar-item-pad-collapsed: calc((var(--sidebar-width-collapsed) - 2 * var(--sidebar-nav-pad-x) - 18px) / 2);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--text-main);
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- 布局骨架 ---------------- */
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    display: flex;
+    flex-direction: column;
+    z-index: 1030;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0;                        /* 间距交给 .brand-text 的 margin，才能跟着一起做动画 */
+    padding: 16px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    color: #fff;
+    transition: padding var(--sidebar-duration) var(--sidebar-easing);
+}
+
+/* 品牌文字：用 max-width + opacity 收起（不再 display:none），
+   展开时是"逐渐露出"而不是"突然出现" */
+.sidebar-brand .brand-text {
+    margin-left: 10px;
+    max-width: 168px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width var(--sidebar-duration) var(--sidebar-easing),
+                margin-left var(--sidebar-duration) var(--sidebar-easing),
+                opacity var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.sidebar-brand .logo {
+    /* 品牌标志：使用 design 提供的 SVG（深色背景专用剪影），不使用色块 + 文字 */
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: block;
+    object-fit: contain;
+    background: transparent;
+    border-radius: 0;
+}
+
+.sidebar-brand .brand-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.sidebar-brand .brand-sub {
+    font-size: 11px;
+    color: #8b95a1;
+    letter-spacing: .5px;
+}
+
+.sidebar-nav {
+    padding: 10px var(--sidebar-nav-pad-x) 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.sidebar-section {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #6b7681;
+    padding: 14px 10px 6px;
+    max-height: 34px;
+    overflow: hidden;
+    transition: max-height var(--sidebar-duration) var(--sidebar-easing),
+                padding var(--sidebar-duration) var(--sidebar-easing),
+                opacity var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0;                        /* 图标与文字的间距交给 span 的 margin */
+    padding: 9px var(--sidebar-item-pad);
+    margin-bottom: 2px;
+    border-radius: 7px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-size: 13.5px;
+    overflow: hidden;              /* 过渡期间文字被裁切，不会溢出到侧栏外 */
+    transition: background .12s ease, color .12s ease,
+                padding-left var(--sidebar-duration) var(--sidebar-easing);
+}
+
+/* 图标固定 18px 槽位：过渡中不会被文字挤压变形 */
+.sidebar-nav a i {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 15px;
+    opacity: .85;
+}
+
+/* 导航文字：可动画收起，与侧栏宽度同步 */
+.sidebar-nav a span {
+    margin-left: 10px;
+    max-width: 168px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width var(--sidebar-duration) var(--sidebar-easing),
+                margin-left var(--sidebar-duration) var(--sidebar-easing),
+                opacity var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.sidebar-nav a:hover {
+    background: var(--sidebar-bg-hover);
+    color: #fff;
+}
+
+.sidebar-nav a.active {
+    background: var(--brand);
+    color: #fff;
+    font-weight: 600;
+}
+
+.sidebar-footer {
+    padding: 12px 16px;
+    transition: opacity var(--sidebar-duration) var(--sidebar-easing);
+    font-size: 11.5px;
+    color: #6b7681;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+}
+
+.app-main {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    height: var(--topbar-height);
+    background: #fff;
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.topbar h1 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.topbar .subtitle {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.app-content {
+    padding: 20px 22px 40px;
+    flex: 1;
+}
+
+/* ---------------- 卡片 / 统计 ---------------- */
+
+.card {
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .03);
+}
+
+.card-header {
+    background: #fff;
+    border-bottom: 1px solid var(--card-border);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 10px 10px 0 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-body {
+    padding: 16px;
+}
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card .label {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stat-card .value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-card .unit {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-left: 2px;
+}
+
+.stat-card .hint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.stat-card.accent {
+    border-left: 3px solid var(--brand);
+}
+
+.stat-card.warn {
+    border-left: 3px solid #d97706;
+}
+
+.stat-card.danger {
+    border-left: 3px solid #b91c1c;
+}
+
+.stat-card.ok {
+    border-left: 3px solid #15803d;
+}
+
+/* ---------------- 表格 ---------------- */
+
+.table {
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.table > :not(caption) > * > * {
+    padding: 8px 10px;
+    vertical-align: middle;
+}
+
+.table thead th {
+    background: #f8f9fb;
+    color: #4b5563;
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.table-hover > tbody > tr:hover > * {
+    background: #fbfbfc;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mono {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+}
+
+/* ---------------- 状态标签 ---------------- */
+
+.badge-status {
+    font-weight: 500;
+    font-size: 11.5px;
+    padding: 4px 8px;
+    border-radius: 5px;
+}
+
+.badge-soft-success { background: #e7f6ec; color: #15803d; }
+.badge-soft-warning { background: #fdf3e3; color: #b45309; }
+.badge-soft-danger  { background: #fdeaea; color: #b91c1c; }
+.badge-soft-info    { background: #e8f1fd; color: #1d4ed8; }
+.badge-soft-secondary { background: #eef0f3; color: #4b5563; }
+.badge-soft-dark    { background: #e9eaee; color: #23272b; }
+.badge-soft-primary { background: #eee9fd; color: #5b21b6; }
+
+/* ---------------- 表单 ---------------- */
+
+.form-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #414b57;
+    margin-bottom: 4px;
+}
+
+.form-control, .form-select {
+    font-size: 13.5px;
+    border-color: #d6dbe1;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(166, 58, 43, .12);
+}
+
+.btn-brand {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+
+.btn-brand:hover, .btn-brand:focus {
+    background: var(--brand-dark);
+    border-color: var(--brand-dark);
+    color: #fff;
+}
+
+.btn-sm {
+    font-size: 12.5px;
+    padding: 3px 9px;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.filter-bar .form-control,
+.filter-bar .form-select {
+    min-width: 130px;
+}
+
+/* ---------------- 时间轴 ---------------- */
+
+.timeline {
+    position: relative;
+    margin: 0;
+    padding: 4px 0 4px 0;
+    list-style: none;
+}
+
+.timeline::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: #e6e9ee;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 0 0 16px 26px;
+}
+
+.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--brand);
+}
+
+.timeline-item.is-muted::before { border-color: #b9c0c9; }
+.timeline-item.is-success::before { border-color: #16a34a; }
+.timeline-item.is-warning::before { border-color: #d97706; }
+.timeline-item.is-info::before { border-color: #2563eb; }
+.timeline-item.is-dark::before { border-color: #374151; }
+
+.timeline-time {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin: 1px 0 2px;
+}
+
+.timeline-detail {
+    font-size: 12.5px;
+    color: #55606c;
+    line-height: 1.55;
+}
+
+/* ---------------- 栏舍 / 进度 ---------------- */
+
+.pen-card {
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #fff;
+    height: 100%;
+}
+
+.pen-card .pen-no {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.progress {
+    height: 6px;
+    background: #eef1f4;
+    border-radius: 4px;
+}
+
+.progress-bar {
+    background: var(--brand);
+}
+
+.progress-bar.is-warn { background: #d97706; }
+.progress-bar.is-full { background: #b91c1c; }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f4f6f8;
+    border: 1px solid #e6e9ee;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    color: #46505c;
+    text-decoration: none;
+}
+
+.chip:hover {
+    background: var(--brand-soft);
+    border-color: #f0d3cd;
+    color: var(--brand);
+}
+
+.section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    padding: 26px 10px;
+}
+
+.chart-box {
+    width: 100%;
+    height: 260px;
+}
+
+.chart-box.tall {
+    height: 300px;
+}
+
+/* ---------------- 提示条 ---------------- */
+
+.alert {
+    font-size: 13px;
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+.alert-success { background: #edf9f1; border-color: #bfe6cb; color: #14612f; }
+.alert-danger { background: #fdf0f0; border-color: #f3c9c9; color: #99201d; }
+.alert-warning { background: #fdf7e9; border-color: #f1e0b5; color: #8a5a0b; }
+.alert-info { background: #eef4fd; border-color: #cfe0f7; color: #1c4a8a; }
+
+/* ---------------- 打印 ---------------- */
+
+@media print {
+    .sidebar, .topbar, .no-print { display: none !important; }
+    .app-main { margin-left: 0; }
+    .app-content { padding: 0; }
+}
+
+/* ==========================================================================
+   侧边栏折叠：折叠后只保留图标，状态记在 localStorage
+   动画要点（解决"展开瞬间文字挤出、图标错位"）：
+     1. 宽度 / 内边距 / 文字宽度 / 分组标题高度 使用同一时长与缓动；
+     2. 文字用 max-width + opacity 收起，不再用 display:none（瞬间出现）；
+     3. 图标槽位固定 18px，靠 padding-left 连续滑动，不用 justify-content 跳位；
+     4. 导航项 overflow:hidden，过渡文字被裁切而不是溢出。
+   ========================================================================== */
+
+.sidebar {
+    transition: width var(--sidebar-duration) var(--sidebar-easing);
+}
+
+.app-main {
+    transition: margin-left var(--sidebar-duration) var(--sidebar-easing);
+}
+
+html.sidebar-collapsed .sidebar {
+    width: var(--sidebar-width-collapsed);
+}
+
+html.sidebar-collapsed .app-main {
+    margin-left: var(--sidebar-width-collapsed);
+}
+
+/* 品牌区：文字收起后 logo 停在 (64-38)/2 ≈ 13px */
+html.sidebar-collapsed .sidebar-brand {
+    padding-left: 13px;
+    padding-right: 13px;
+}
+
+html.sidebar-collapsed .sidebar-brand .brand-text {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+}
+
+/* 分组标题：高度一起收，导航项平滑上移而不是瞬间跳动 */
+html.sidebar-collapsed .sidebar-section {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+}
+
+html.sidebar-collapsed .sidebar-nav a {
+    padding-left: var(--sidebar-item-pad-collapsed);
+}
+
+html.sidebar-collapsed .sidebar-nav a span {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+}
+
+html.sidebar-collapsed .sidebar-nav a i {
+    opacity: 1;
+}
+
+html.sidebar-collapsed .sidebar-footer {
+    opacity: 0;
+    pointer-events: none;
+}
+/* --------------------------------------------------------------------------
+   侧栏折叠拉手：贴在深色侧栏右侧中部，默认渐隐，悬停侧栏时浮现
+   -------------------------------------------------------------------------- */
+
+.sidebar-handle {
+    position: absolute;
+    top: 50%;
+    right: -15px;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 58px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: var(--sidebar-bg);
+    color: #cdd4dc;
+    font-size: 11px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, background .15s ease, color .15s ease;
+    z-index: 1041;
+}
+
+/* 悬停侧栏、键盘聚焦、或脚本临时打开时浮现 */
+.sidebar:hover .sidebar-handle,
+.sidebar:focus-within .sidebar-handle,
+.sidebar-handle:focus-visible,
+.sidebar-handle.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.sidebar-handle:hover {
+    background: #2b333c;
+    color: #fff;
+    border-color: rgba(255, 255, 255, .28);
+}
+
+.sidebar-handle:active {
+    background: var(--brand);
+    color: #fff;
+}

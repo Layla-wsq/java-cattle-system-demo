@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('屠宰管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('slaughter')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('屠宰管理', '屠宰计划、宰前检查与屠宰登记')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-3">
+                <div class="stat-card accent">
+                    <div class="label">待屠宰黄牛</div>
+                    <div class="value" th:text="${#lists.size(pendingCattle)}">0</div>
+                    <div class="hint">已标记待宰但可能尚未建计划</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card warn">
+                    <div class="label">未完成的屠宰计划</div>
+                    <div class="value" th:text="${pendingCount}">0</div>
+                    <div class="hint">待宰前检查或待确认完成</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card ok">
+                    <div class="label">屠宰记录总数</div>
+                    <div class="value" th:text="${#lists.size(records)}">0</div>
+                    <div class="hint">含已完成与已取消</div>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex align-items-center">
+                <a class="btn btn-brand w-100" th:href="@{/slaughter/plan/new}">
+                    <i class="bi bi-plus-lg"></i> 新建屠宰计划
+                </a>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">待屠宰黄牛</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>编号</th><th>耳标</th><th>品种</th><th class="num">当前体重</th>
+                    <th>栏舍</th><th>入场时间</th><th>操作</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(pendingCattle)}">
+                        <td colspan="7" class="empty-state">当前没有待屠宰的黄牛</td>
+                    </tr>
+                    <tr th:each="c : ${pendingCattle}">
+                        <td class="mono"><a th:href="@{/cattle/{id}(id=${c.id})}" th:text="${c.cattleNo}"></a></td>
+                        <td class="mono" th:text="${c.earTag}"></td>
+                        <td th:text="${c.breed}"></td>
+                        <td class="num" th:text="${@view.num(c.currentWeight)}"></td>
+                        <td th:text="${c.pen == null ? '—' : c.pen.penNo}"></td>
+                        <td th:text="${@view.dt(c.arrivalTime)}"></td>
+                        <td><a class="btn btn-sm btn-brand" th:href="@{/slaughter/plan/new(cattleId=${c.id})}">安排屠宰</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">屠宰记录</div>
+            <div class="table-wrap">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr><th>记录编号</th><th>黄牛</th><th>计划时间</th><th>状态</th>
+                        <th>宰前检查</th><th>实际屠宰</th><th class="num">胴体重量</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(records)}">
+                        <td colspan="8" class="empty-state">暂无屠宰记录</td>
+                    </tr>
+                    <tr th:each="r : ${records}">
+                        <td class="mono"><a th:href="@{/slaughter/{id}(id=${r.id})}" th:text="${r.recordNo}"></a></td>
+                        <td class="mono" th:text="${r.cattle.cattleNo}"></td>
+                        <td th:text="${@view.dt(r.planTime)}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${r.status.color}"
+                                  th:text="${r.status.label}"></span></td>
+                        <td>
+                            <span th:if="${r.anteMortemTime != null}" th:text="${@view.dt(r.anteMortemTime)}"></span>
+                            <span th:if="${r.anteMortemTime == null}" class="text-muted">未检查</span>
+                        </td>
+                        <td>
+                            <span th:if="${r.slaughterTime != null}" th:text="${@view.dt(r.slaughterTime)}"></span>
+                            <span th:if="${r.slaughterTime == null}" class="text-muted">—</span>
+                        </td>
+                        <td class="num" th:text="${r.carcassWeight == null ? '—' : @view.num(r.carcassWeight)}"></td>
+                        <td><a class="btn btn-sm btn-outline-secondary" th:href="@{/slaughter/{id}(id=${r.id})}">处理</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

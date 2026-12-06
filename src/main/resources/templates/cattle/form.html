@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head(${mode == 'create' ? '黄牛入场登记' : '编辑黄牛档案'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('cattle')}"></nav>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar(${mode == 'create' ? '黄牛入场登记' : '编辑黄牛档案'}, '登记外地采购黄牛的来源、体重、检疫与栏舍信息')}"></header>
+
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <form method="post"
+              th:action="${mode == 'create'} ? @{/cattle} : @{/cattle/{id}(id=${cattleId})}"
+              th:object="${form}" novalidate>
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="card mb-3">
+                        <div class="card-header">基本信息</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">耳标编号 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{earTag}"
+                                           th:classappend="${#fields.hasErrors('earTag')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{earTag}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">品种 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{breed}" list="breedList"
+                                           th:classappend="${#fields.hasErrors('breed')} ? 'is-invalid'">
+                                    <datalist id="breedList">
+                                        <option th:each="b : ${breeds}" th:value="${b}"></option>
+                                    </datalist>
+                                    <div class="invalid-feedback" th:errors="*{breed}"></div>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">性别 <span class="text-danger">*</span></label>
+                                    <select class="form-select" th:field="*{sex}">
+                                        <option th:each="s : ${sexes}" th:value="${s}" th:text="${s.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">月龄 <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" th:field="*{ageMonths}" min="1" max="120"
+                                           th:classappend="${#fields.hasErrors('ageMonths')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{ageMonths}"></div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">来源省份 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{originProvince}" list="provinceList"
+                                           th:classappend="${#fields.hasErrors('originProvince')} ? 'is-invalid'">
+                                    <datalist id="provinceList">
+                                        <option th:each="p : ${provinces}" th:value="${p}"></option>
+                                    </datalist>
+                                    <div class="invalid-feedback" th:errors="*{originProvince}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">来源地区 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{originCity}"
+                                           th:classappend="${#fields.hasErrors('originCity')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{originCity}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">检疫证明编号 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{quarantineNo}"
+                                           placeholder="统一使用 SYN / DEMO 前缀"
+                                           th:classappend="${#fields.hasErrors('quarantineNo')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{quarantineNo}"></div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">供应商 <span class="text-danger">*</span></label>
+                                    <select class="form-select" th:field="*{supplierId}"
+                                            th:classappend="${#fields.hasErrors('supplierId')} ? 'is-invalid'">
+                                        <option value="">请选择供应商</option>
+                                        <option th:each="s : ${suppliers}" th:value="${s.id}"
+                                                th:text="${s.code} + ' · ' + ${s.name}"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{supplierId}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">调运批次 <span class="text-danger">*</span></label>
+                                    <select class="form-select" th:field="*{transportBatchId}"
+                                            th:classappend="${#fields.hasErrors('transportBatchId')} ? 'is-invalid'">
+                                        <option value="">请选择调运批次</option>
+                                        <option th:each="b : ${batches}" th:value="${b.id}"
+                                                th:attr="data-supplier=${b.supplier.id}"
+                                                th:text="${b.batchNo} + ' · ' + ${b.originProvince} + ${b.originCity}"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{transportBatchId}"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">体重、金额与栏舍</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">入场体重（kg） <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{arrivalWeight}"
+                                           th:classappend="${#fields.hasErrors('arrivalWeight')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{arrivalWeight}"></div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">采购金额（元）</label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{purchasePrice}"
+                                           placeholder="留空按 38 元/kg 自动估算">
+                                    <div class="invalid-feedback" th:errors="*{purchasePrice}"></div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">入场时间 <span class="text-danger">*</span></label>
+                                    <input type="datetime-local" class="form-control" th:field="*{arrivalTime}"
+                                           th:classappend="${#fields.hasErrors('arrivalTime')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{arrivalTime}"></div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">分配栏舍</label>
+                                    <select class="form-select" th:field="*{penId}">
+                                        <option value="">暂不分配</option>
+                                        <option th:each="v : ${penViews}" th:value="${v.pen.id}"
+                                                th:attr="data-vacancy=${v.vacancy}"
+                                                th:text="${v.pen.penNo} + ' · 容量 ' + ${v.capacity} + ' · 空余 ' + ${v.vacancy}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">预定用途 <span class="text-danger">*</span></label>
+                                    <select class="form-select" th:field="*{intendedUse}">
+                                        <option th:each="u : ${intendedUses}" th:value="${u}" th:text="${u.label}"></option>
+                                    </select>
+                                    <div class="form-text">
+                                        选择「隔离观察」「留种繁育」「安排屠宰」时，入场即按对应状态登记。
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">备注</label>
+                                    <input type="text" class="form-control" th:field="*{remarks}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">操作</div>
+                        <div class="card-body">
+                            <div class="alert alert-info" style="font-size:12.5px">
+                                黄牛编号由系统自动生成；入场时间不得晚于当前时间，也不得早于调运批次到场时间。
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-brand">
+                                    <i class="bi bi-check2"></i>
+                                    <span th:text="${mode == 'create' ? '保存入场登记' : '保存修改'}">保存</span>
+                                </button>
+                                <a class="btn btn-outline-secondary"
+                                   th:href="${mode == 'create'} ? @{/cattle} : @{/cattle/{id}(id=${cattleId})}">取消</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    // 选择供应商后，只保留属于该供应商的调运批次，避免选到不匹配的组合
+    (function () {
+        const supplierSel = document.getElementById('supplierId');
+        const batchSel = document.getElementById('transportBatchId');
+        if (!supplierSel || !batchSel) return;
+
+        function filterBatches() {
+            const supplier = supplierSel.value;
+            let firstVisible = null;
+            Array.from(batchSel.options).forEach(function (option) {
+                if (!option.value) return;
+                const match = !supplier || option.getAttribute('data-supplier') === supplier;
+                option.hidden = !match;
+                option.disabled = !match;
+                if (match && !firstVisible) firstVisible = option;
+            });
+            if (batchSel.value && batchSel.selectedOptions[0] && batchSel.selectedOptions[0].disabled) {
+                batchSel.value = '';
+            }
+            if (!batchSel.value && firstVisible) batchSel.value = firstVisible.value;
+        }
+
+        supplierSel.addEventListener('change', filterBatches);
+        // 编辑已有档案时保留原批次，不做自动改写
+        filterBatches();
+    })();
+</script>
+</body>
+</html>

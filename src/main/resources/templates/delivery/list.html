@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('配送管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('delivery')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('配送管理', '出库配送、商户签收、上桌登记与四小时鲜度时效')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="alert alert-info" style="font-size:12.5px">
+            四小时（<span th:text="${freshnessLimit}"></span> 分钟）为经营鲜度目标，分档：
+            &lt;<span th:text="${freshnessNear}"></span> 正常 ·
+            <span th:text="${freshnessNear}"></span>—&lt;<span th:text="${freshnessLimit}"></span> 临近上限 ·
+            =<span th:text="${freshnessLimit}"></span> 已达到 · &gt;<span th:text="${freshnessLimit}"></span> 超出目标。
+            <strong>该指标不作为食品安全判定依据。</strong>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span>待出库肉品批次（<span th:text="${#lists.size(pendingOutbound)}"></span> 批）</span>
+            </div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>批次编号</th><th>来源黄牛</th><th>部位</th><th class="num">重量</th>
+                    <th>商户</th><th>分割时间</th><th style="width:420px">出库配送</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(pendingOutbound)}">
+                        <td colspan="7" class="empty-state">没有待出库的肉品批次</td>
+                    </tr>
+                    <tr th:each="b : ${pendingOutbound}">
+                        <td class="mono" th:text="${b.batchNo}"></td>
+                        <td class="mono"><a th:href="@{/cattle/{id}(id=${b.cattle.id})}"
+                                            th:text="${b.cattle.cattleNo}"></a></td>
+                        <td th:text="${b.cutType.label}"></td>
+                        <td class="num" th:text="${@view.num(b.weightKg)}"></td>
+                        <td>
+                            <span th:if="${b.merchant != null}" th:text="${b.merchant.name}"></span>
+                            <span th:if="${b.merchant == null}" class="text-danger">未分配</span>
+                        </td>
+                        <td th:text="${@view.dt(b.splitTime)}"></td>
+                        <td>
+                            <form method="post" th:action="@{/delivery/dispatch}" class="d-flex gap-1 align-items-center">
+                                <input type="hidden" name="meatBatchId" th:value="${b.id}">
+                                <select name="merchantId" class="form-select form-select-sm" style="width:150px">
+                                    <option value="">保持原商户</option>
+                                    <option th:each="m : ${merchants}" th:value="${m.id}" th:text="${m.name}"></option>
+                                </select>
+                                <input type="datetime-local" name="dispatchTime" class="form-control form-control-sm"
+                                       style="width:180px">
+                                <input type="text" name="receiverName" class="form-control form-control-sm"
+                                       placeholder="收货人" style="width:100px">
+                                <button class="btn btn-sm btn-brand text-nowrap" type="submit">出库</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>配送记录 <span class="text-muted fw-normal" style="font-size:12px"
+                                    th:text="'显示 ' + ${#lists.size(deliveries)} + ' / 共 ' + ${allCount} + ' 条'"></span></span>
+                <div class="d-flex gap-1">
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/delivery}"
+                       th:classappend="${filter == null} ? 'active'">全部</a>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/delivery(filter='near')}"
+                       th:classappend="${filter == 'near'} ? 'active'">临近时效</a>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/delivery(filter='overdue')}"
+                       th:classappend="${filter == 'overdue'} ? 'active'">已超时</a>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr><th>配送单号</th><th>批次</th><th>商户</th><th>配送时间</th><th>签收时间</th>
+                        <th>上桌时间</th><th>屠宰→现在</th><th>屠宰→签收</th><th>屠宰→上桌</th>
+                        <th>鲜度</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(deliveries)}">
+                        <td colspan="11" class="empty-state">没有符合条件的配送记录</td>
+                    </tr>
+                    <tr th:each="v : ${deliveries}">
+                        <td class="mono" th:text="${v.delivery.deliveryNo}"></td>
+                        <td class="mono" th:text="${v.delivery.meatBatch.batchNo}"></td>
+                        <td th:text="${v.delivery.merchant.name}"></td>
+                        <td th:text="${@view.dt(v.delivery.dispatchTime)}"></td>
+                        <td th:text="${@view.dt(v.delivery.signedTime)}"></td>
+                        <td>
+                            <span th:if="${v.delivery.servedTime != null}" th:text="${@view.dt(v.delivery.servedTime)}"></span>
+                            <span th:if="${v.delivery.servedTime == null}" class="text-muted">未上桌</span>
+                        </td>
+                        <td th:text="${@view.duration(v.freshness.toNowMinutes)}"></td>
+                        <td th:text="${@view.duration(v.freshness.toSignedMinutes)}"></td>
+                        <td th:text="${@view.duration(v.freshness.toServedMinutes)}"></td>
+                        <td>
+                            <span class="badge-status" th:classappend="'badge-soft-' + ${v.freshness.level.color}"
+                                  th:text="${v.freshness.level.label}"></span>
+                        </td>
+                        <td>
+                            <form th:if="${v.delivery.status.name() == 'DISPATCHED'}" method="post"
+                                  th:action="@{/delivery/{id}/sign(id=${v.delivery.id})}"
+                                  class="d-flex gap-1">
+                                <input type="datetime-local" name="signedTime" class="form-control form-control-sm"
+                                       style="width:170px">
+                                <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit">签收</button>
+                            </form>
+                            <form th:if="${v.delivery.status.name() == 'SIGNED'}" method="post"
+                                  th:action="@{/delivery/{id}/serve(id=${v.delivery.id})}"
+                                  class="d-flex gap-1">
+                                <input type="datetime-local" name="servedTime" class="form-control form-control-sm"
+                                       style="width:170px">
+                                <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit">上桌</button>
+                            </form>
+                            <span th:if="${v.delivery.status.name() == 'SERVED'}" class="text-muted"
+                                  style="font-size:12px">已完成</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

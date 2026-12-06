@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('Demo 数据管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('demo')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('Demo 数据管理', '合成数据规模、一致性校验、导出与重置')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-3">
+                <div class="stat-card accent">
+                    <div class="label">数据生成时间</div>
+                    <div class="value" style="font-size:16px" th:text="${generatedAt}">—</div>
+                    <div class="hint">随机种子 <strong th:text="${seed}"></strong></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card ok">
+                    <div class="label">黄牛主体记录</div>
+                    <div class="value" th:text="${cattleCount}">100</div>
+                    <div class="hint">由 SyntheticDataGenerator 生成</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card" th:classappend="${validation.passed} ? 'ok' : 'danger'">
+                    <div class="label">一致性校验</div>
+                    <div class="value" style="font-size:16px"
+                         th:text="${validation.passed} ? '全部通过' : '存在失败项'">—</div>
+                    <div class="hint">
+                        通过 <strong th:text="${validation.passedCount}"></strong> 项 /
+                        失败 <strong th:text="${validation.failedCount}"></strong> 项
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="label">导出目录</div>
+                    <div class="hint" style="word-break:break-all" th:text="${exportDir}">—</div>
+                    <div class="hint" style="word-break:break-all">报告：<span th:text="${reportDir}"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <div class="card mb-3">
+                    <div class="card-header">数据规模</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr th:each="entry : ${counts}">
+                                <td th:text="${entry.key}"></td>
+                                <td class="num fw-semibold" th:text="${entry.value}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">导出与校验</div>
+                    <div class="card-body d-flex gap-2">
+                        <form method="post" th:action="@{/demo/export}" class="flex-grow-1">
+                            <button class="btn btn-brand w-100" type="submit">
+                                <i class="bi bi-download"></i> 导出 CSV / JSON
+                            </button>
+                        </form>
+                        <form method="post" th:action="@{/demo/validate}" class="flex-grow-1">
+                            <button class="btn btn-outline-secondary w-100" type="submit">
+                                <i class="bi bi-check2-circle"></i> 重新校验
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">鲜度时效配置</div>
+                    <div class="card-body">
+                        <form method="post" th:action="@{/demo/freshness}" class="row g-2 align-items-end">
+                            <div class="col-5">
+                                <label class="form-label">时效上限（分钟）</label>
+                                <input type="number" name="limitMinutes" class="form-control"
+                                       th:value="${freshnessLimit}" min="30" max="1440">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label">临近阈值（分钟）</label>
+                                <input type="number" name="nearMinutes" class="form-control"
+                                       th:value="${freshnessNear}" min="1">
+                            </div>
+                            <div class="col-2">
+                                <button class="btn btn-brand w-100" type="submit">保存</button>
+                            </div>
+                        </form>
+                        <div class="form-text mt-2">
+                            默认 240 分钟；临近阈值默认 180。修改后全站预警分档立即生效。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header text-danger">重置 Demo 数据（危险操作）</div>
+                    <div class="card-body">
+                        <div class="alert alert-warning" style="font-size:12.5px">
+                            重置将<strong>清空全部业务数据</strong>并重新生成，仅用于 Demo 演示环境。
+                        </div>
+                        <form method="post" th:action="@{/demo/reset}">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <label class="form-label">随机种子</label>
+                                    <input type="number" name="seed" class="form-control" th:value="${seed}" min="1">
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">黄牛数量</label>
+                                    <input type="number" name="cattleCount" class="form-control"
+                                           th:value="${cattleCount}" min="10" max="500">
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">生成后导出</label>
+                                    <select name="export" class="form-select">
+                                        <option value="true" selected>是</option>
+                                        <option value="false">否</option>
+                                    </select>
+                                </div>
+                                <div class="col-8">
+                                    <label class="form-label">输入 RESET 确认</label>
+                                    <input type="text" name="confirm" class="form-control" placeholder="RESET">
+                                </div>
+                                <div class="col-4 d-flex align-items-end">
+                                    <button class="btn btn-danger w-100" type="submit"
+                                            onclick="return confirm('确认清空并重新生成全部 Demo 数据？');">
+                                        执行重置
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <span>一致性校验明细</span>
+                        <span class="badge-status" th:classappend="${validation.passed} ? 'badge-soft-success' : 'badge-soft-danger'"
+                              th:text="${validation.passed} ? '通过' : '未通过'"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th style="width:44px">#</th><th>校验项</th><th style="width:76px">结果</th><th>说明</th></tr></thead>
+                            <tbody>
+                            <tr th:each="c, i : ${validation.checks}">
+                                <td th:text="${i.count}"></td>
+                                <td th:text="${c.name}"></td>
+                                <td>
+                                    <span class="badge-status"
+                                          th:classappend="${c.passed} ? 'badge-soft-success' : 'badge-soft-danger'"
+                                          th:text="${c.passed} ? '通过' : '失败'"></span>
+                                </td>
+                                <td style="font-size:12.5px" th:text="${c.detail}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">系统配置项</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>键</th><th>值</th><th>说明</th></tr></thead>
+                            <tbody>
+                            <tr th:each="cfg : ${configs}">
+                                <td class="mono" th:text="${cfg.configKey}"></td>
+                                <td class="mono" th:text="${cfg.configValue}"></td>
+                                <td style="font-size:12.5px" th:text="${@view.orDash(cfg.description)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-3 mb-0" style="font-size:12.5px">
+                    数据集由程序生成，采用固定随机种子保证可复现；所有比例均为演示参数，
+                    <strong>不代表汕头或潮汕地区真实产业统计数据</strong>。
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('调运批次详情')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('transport')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('调运批次 ' + ${batch.batchNo}, '批次信息与该批次调入的黄牛')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span class="mono" th:text="${batch.batchNo}"></span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/transport-batches}">返回列表</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3" style="font-size:13px">
+                    <div class="col-md-3"><span class="text-muted">供应商</span>
+                        <div th:text="${batch.supplier.name}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">产地</span>
+                        <div th:text="${batch.originProvince} + ' · ' + ${batch.originCity}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">车牌</span>
+                        <div class="mono" th:text="${batch.vehicleNo}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">运输时长</span>
+                        <div th:text="${@view.durationBetween(batch.departTime, batch.arriveTime)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">发车时间</span>
+                        <div th:text="${@view.dt(batch.departTime)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">到场时间</span>
+                        <div th:text="${@view.dt(batch.arriveTime)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">调入黄牛</span>
+                        <div th:text="${#lists.size(cattle)} + ' 头'"></div></div>
+                    <div class="col-md-3"><span class="text-muted">备注</span>
+                        <div th:text="${@view.orDash(batch.note)}"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">批次内黄牛</div>
+            <div class="table-wrap">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr>
+                        <th>编号</th><th>耳标</th><th>品种</th><th>性别/月龄</th>
+                        <th class="num">入场体重</th><th>状态</th><th>栏舍</th><th>入场时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(cattle)}">
+                        <td colspan="8" class="empty-state">该批次暂无黄牛</td>
+                    </tr>
+                    <tr th:each="c : ${cattle}">
+                        <td class="mono"><a th:href="@{/cattle/{id}(id=${c.id})}" th:text="${c.cattleNo}"></a></td>
+                        <td class="mono" th:text="${c.earTag}"></td>
+                        <td th:text="${c.breed}"></td>
+                        <td th:text="${c.sex.label} + ' / ' + ${c.ageMonths} + '月'"></td>
+                        <td class="num" th:text="${@view.num(c.arrivalWeight)}"></td>
+                        <td><span class="badge-status"
+                                  th:classappend="'badge-soft-' + ${c.status.color}"
+                                  th:text="${c.status.label}"></span></td>
+                        <td th:text="${c.pen == null ? '—' : c.pen.penNo}"></td>
+                        <td th:text="${@view.dt(c.arrivalTime)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

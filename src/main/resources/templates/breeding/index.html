@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('留种管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('breeding')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('留种管理', 'V0.1 仅登记留种经营决策，不做遗传分析与繁育预测')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="alert alert-info" style="font-size:12.5px">
+            留种业务为预设拓展场景，合成数据中的留种比例仅用于功能演示，<strong>不代表汕头产业实际统计数据</strong>。
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <div class="card mb-3">
+                    <div class="card-header">登记留种决定</div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(candidates)}" class="empty-state">
+                            当前没有「在栏蓄养」状态的黄牛可转入留种。
+                        </div>
+                        <form th:unless="${#lists.isEmpty(candidates)}" method="post" th:action="@{/breeding}"
+                              th:object="${form}">
+                            <div class="mb-2">
+                                <label class="form-label">黄牛 <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{cattleId}" required>
+                                    <option value="">请选择在栏黄牛</option>
+                                    <option th:each="c : ${candidates}" th:value="${c.id}"
+                                            th:text="${c.cattleNo} + ' · ' + ${c.breed} + ' · ' + ${c.sex.label}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">留种决定日期</label>
+                                <input type="date" class="form-control" th:field="*{decisionDate}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">留种原因</label>
+                                <input type="text" class="form-control" th:field="*{reason}"
+                                       placeholder="如：体况良好、骨架结构优">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">种用评价备注</label>
+                                <input type="text" class="form-control" th:field="*{evaluation}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">计划配种对象</label>
+                                <input type="text" class="form-control" th:field="*{plannedMate}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">后续管理备注</label>
+                                <input type="text" class="form-control" th:field="*{followUpNote}">
+                            </div>
+                            <button class="btn btn-brand w-100" type="submit">登记并转入留种繁育</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">当前留种繁育（<span th:text="${#lists.size(breedingCattle)}"></span> 头）</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(breedingCattle)}">
+                                <td class="empty-state">暂无留种黄牛</td>
+                            </tr>
+                            <tr th:each="c : ${breedingCattle}">
+                                <td class="mono"><a th:href="@{/cattle/{id}(id=${c.id})}" th:text="${c.cattleNo}"></a></td>
+                                <td th:text="${c.breed}"></td>
+                                <td th:text="${c.pen == null ? '—' : c.pen.penNo}"></td>
+                                <td class="text-end" style="width:130px">
+                                    <form method="post" th:action="@{/breeding/{id}/release(id=${c.id})}">
+                                        <input type="hidden" name="reason" value="评估后决定恢复蓄养出栏">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">取消留种</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">留种记录（<span th:text="${#lists.size(records)}"></span> 条）</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead>
+                            <tr><th>决定日期</th><th>黄牛</th><th>当前状态</th><th>留种原因</th>
+                                <th>种用评价</th><th>计划配种</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(records)}">
+                                <td colspan="6" class="empty-state">暂无留种记录</td>
+                            </tr>
+                            <tr th:each="r : ${records}">
+                                <td th:text="${@view.date(r.decisionDate)}"></td>
+                                <td class="mono"><a th:href="@{/cattle/{id}(id=${r.cattle.id})}"
+                                                    th:text="${r.cattle.cattleNo}"></a></td>
+                                <td th:text="${statusByCattle[r.cattle.id]}"></td>
+                                <td th:text="${@view.orDash(r.reason)}"></td>
+                                <td th:text="${@view.orDash(r.evaluation)}"></td>
+                                <td th:text="${@view.orDash(r.plannedMate)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

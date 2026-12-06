@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('新建供货订单')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('merchant')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('新建供货订单', '按部位登记商户需求量，分割时自动匹配未满足的订单明细')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <form method="post" th:action="@{/merchants/orders}" th:object="${form}">
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">订单信息</div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">商户 <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{merchantId}"
+                                        th:classappend="${#fields.hasErrors('merchantId')} ? 'is-invalid'">
+                                    <option value="">请选择商户</option>
+                                    <option th:each="m : ${merchants}" th:value="${m.id}"
+                                            th:text="${m.name} + ' · ' + ${m.category}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{merchantId}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">要求送达时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" th:field="*{requiredTime}"
+                                       th:classappend="${#fields.hasErrors('requiredTime')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{requiredTime}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">备注</label>
+                                <input type="text" class="form-control" th:field="*{note}">
+                            </div>
+                            <button class="btn btn-brand w-100" type="submit">创建订单</button>
+                            <a class="btn btn-outline-secondary w-100 mt-2" th:href="@{/merchants}">返回</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">部位需求量（留空表示不需要）</div>
+                        <div class="table-wrap">
+                            <table class="table mb-0">
+                                <thead><tr><th>部位</th><th style="width:200px">需求重量（kg）</th></tr></thead>
+                                <tbody>
+                                <tr th:each="row, i : ${form.items}">
+                                    <td>
+                                        <input type="hidden" th:field="*{items[__${i.index}__].cutType}">
+                                        <span th:text="${row.cutType.label}"></span>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                                               th:field="*{items[__${i.index}__].demandWeight}" placeholder="0.00">
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

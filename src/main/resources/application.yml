@@ -1,0 +1,73 @@
+# =============================================================================
+# CHMSTS 默认配置 —— 仅用于本地演示 / 课程验收，不是生产配置
+#   · H2 文件库 + sa 空口令 + ddl-auto: update 均为 Demo 便利设置
+#   · h2.console 仅本地开启；对外部署前必须关闭并改用 MySQL + 强口令
+# =============================================================================
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: chmsts
+  datasource:
+    url: jdbc:h2:file:./data/db/chmsts;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: Asia/Shanghai
+    show-sql: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+  web:
+    resources:
+      cache:
+        period: 0
+  messages:
+    encoding: UTF-8
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+chmsts:
+  demo:
+    enabled: true
+    seed: 42
+    cattle-count: 100
+    reset-on-start: false
+    auto-export: true
+    export-dir: data/synthetic
+    report-dir: data/reports
+  freshness:
+    limit-minutes: 240
+    near-limit-minutes: 180
+  business:
+    reference-time-zone: Asia/Shanghai
+    history-days: 30
+
+logging:
+  level:
+    root: INFO
+    com.chmsts: INFO
+    org.hibernate.SQL: WARN
+  file:
+    name: logs/chmsts.log

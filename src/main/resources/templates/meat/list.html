@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('肉品管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('meat')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('肉品管理', '分割批次、供货商户与鲜度时效')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span>待继续分割的胴体（<span th:text="${#lists.size(splittable)}"></span> 头）</span>
+            </div>
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(splittable)}" class="empty-state">没有需要继续分割的胴体</div>
+                <div th:unless="${#lists.isEmpty(splittable)}" class="d-flex flex-wrap gap-2">
+                    <a class="chip" th:each="s : ${splittable}" th:href="@{/meat/split/{id}(id=${s.id})}">
+                        <i class="bi bi-scissors"></i>
+                        <span class="mono" th:text="${s.recordNo}"></span>
+                        <span th:text="'· ' + ${s.cattle.cattleNo}"></span>
+                        <span th:text="'· 胴体 ' + ${@view.num(s.carcassWeight)} + 'kg'"></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>肉品批次 <span class="text-muted fw-normal" style="font-size:12px"
+                                     th:text="'显示 ' + ${#lists.size(batches)} + ' / 共 ' + ${totalCount} + ' 批'"></span></span>
+                <form method="get" th:action="@{/meat}" class="d-flex gap-2">
+                    <select name="status" class="form-select form-select-sm" style="width:150px">
+                        <option value="">全部状态</option>
+                        <option th:each="s : ${meatStatuses}" th:value="${s}"
+                                th:selected="${statusFilter != null and statusFilter == s}"
+                                th:text="${s.label}"></option>
+                    </select>
+                    <select name="cut" class="form-select form-select-sm" style="width:150px">
+                        <option value="">全部部位</option>
+                        <option th:each="c : ${cuts}" th:value="${c}"
+                                th:selected="${cutFilter != null and cutFilter == c}"
+                                th:text="${c.label}"></option>
+                    </select>
+                    <button class="btn btn-sm btn-brand" type="submit">筛选</button>
+                </form>
+            </div>
+            <div class="table-wrap">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr><th>批次编号</th><th>来源黄牛</th><th>屠宰记录</th><th>部位</th>
+                        <th class="num">重量</th><th class="num">单价</th><th>商户</th>
+                        <th>分割时间</th><th>状态</th><th>鲜度</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(batches)}">
+                        <td colspan="11" class="empty-state">没有符合条件的肉品批次</td>
+                    </tr>
+                    <tr th:each="b : ${batches}">
+                        <td class="mono" th:text="${b.batchNo}"></td>
+                        <td class="mono">
+                            <a th:href="@{/cattle/{id}(id=${b.cattle.id})}" th:text="${b.cattle.cattleNo}"></a>
+                        </td>
+                        <td class="mono">
+                            <a th:href="@{/slaughter/{id}(id=${b.slaughterRecord.id})}"
+                               th:text="${b.slaughterRecord.recordNo}"></a>
+                        </td>
+                        <td th:text="${b.cutType.label}"></td>
+                        <td class="num" th:text="${@view.num(b.weightKg)}"></td>
+                        <td class="num" th:text="${@view.money(b.unitPrice)}"></td>
+                        <td>
+                            <span th:if="${b.merchant != null}" th:text="${b.merchant.name}"></span>
+                            <span th:if="${b.merchant == null}" class="text-danger">未分配</span>
+                        </td>
+                        <td th:text="${@view.dt(b.splitTime)}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${b.status.color}"
+                                  th:text="${b.status.label}"></span></td>
+                        <td style="font-size:12.5px">
+                            <span th:with="f=${freshness[b.id]}">
+                                <span class="badge-status" th:if="${f != null}"
+                                      th:classappend="'badge-soft-' + ${f.level.color}"
+                                      th:text="${f.level.label}"></span>
+                                <div class="text-muted" th:if="${f != null and f.slaughterTime != null}"
+                                     th:text="'屠宰至现在 ' + ${@view.duration(f.toNowMinutes)}"></div>
+                            </span>
+                        </td>
+                        <td>
+                            <form th:if="${b.status.name() == 'SPLIT'}" method="post"
+                                  th:action="@{/meat/{id}/merchant(id=${b.id})}" class="d-flex gap-1">
+                                <select name="merchantId" class="form-select form-select-sm" style="width:150px">
+                                    <option value="">选择商户</option>
+                                    <option th:each="m : ${merchants}" th:value="${m.id}"
+                                            th:selected="${b.merchant != null and b.merchant.id == m.id}"
+                                            th:text="${m.name}"></option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">分配</button>
+                            </form>
+                            <span class="text-muted" th:if="${b.status.name() != 'SPLIT'}" style="font-size:12px">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

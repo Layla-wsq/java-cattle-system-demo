@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('黄牛详情')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('cattle')}"></nav>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('黄牛详情 ' + ${cattle.cattleNo}, '档案信息、状态转换与完整业务时间轴')}"></header>
+
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <span>
+                            <i class="bi bi-tag"></i>
+                            <span class="mono" th:text="${cattle.cattleNo}"></span>
+                            <span class="badge-status ms-2"
+                                  th:classappend="'badge-soft-' + ${cattle.status.color}"
+                                  th:text="${cattle.status.label}"></span>
+                        </span>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-secondary" th:href="@{/cattle/{id}/edit(id=${cattle.id})}">
+                                <i class="bi bi-pencil"></i> 编辑档案
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary" th:href="@{/trace/cattle(id=${cattle.id})}">
+                                <i class="bi bi-search"></i> 溯源
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3" style="font-size:13px">
+                            <div class="col-md-3"><span class="text-muted">耳标编号</span>
+                                <div class="mono" th:text="${cattle.earTag}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">品种</span>
+                                <div th:text="${cattle.breed}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">性别 / 月龄</span>
+                                <div th:text="${cattle.sex.label} + ' / ' + ${cattle.ageMonths} + ' 个月'"></div></div>
+                            <div class="col-md-3"><span class="text-muted">预定用途</span>
+                                <div th:text="${cattle.intendedUse.label}"></div></div>
+
+                            <div class="col-md-3"><span class="text-muted">产地</span>
+                                <div th:text="${cattle.originProvince} + ' · ' + ${cattle.originCity}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">供应商</span>
+                                <div th:text="${cattle.supplier.name}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">调运批次</span>
+                                <div class="mono">
+                                    <a th:href="@{/transport-batches/{id}(id=${cattle.transportBatch.id})}"
+                                       th:text="${cattle.transportBatch.batchNo}"></a>
+                                </div></div>
+                            <div class="col-md-3"><span class="text-muted">检疫证明</span>
+                                <div class="mono" th:text="${cattle.quarantineNo}"></div></div>
+
+                            <div class="col-md-3"><span class="text-muted">入场体重</span>
+                                <div th:text="${@view.kg(cattle.arrivalWeight)}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">当前体重</span>
+                                <div th:text="${@view.kg(cattle.currentWeight)}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">采购金额</span>
+                                <div th:text="${@view.money(cattle.purchasePrice)} + ' 元'"></div></div>
+                            <div class="col-md-3"><span class="text-muted">入场时间</span>
+                                <div th:text="${@view.dt(cattle.arrivalTime)}"></div></div>
+
+                            <div class="col-md-3"><span class="text-muted">当前栏舍</span>
+                                <div th:text="${cattle.pen == null ? '未占用（已屠宰或未分配）' : cattle.pen.penNo + ' · ' + cattle.pen.location}"></div></div>
+                            <div class="col-md-3"><span class="text-muted">蓄养天数</span>
+                                <div th:text="${summary.days} + ' 天'"></div></div>
+                            <div class="col-md-3"><span class="text-muted">累计蓄养成本</span>
+                                <div th:text="${@view.money(summary.totalCost)} + ' 元'"></div></div>
+                            <div class="col-md-3"><span class="text-muted">备注</span>
+                                <div th:text="${@view.orDash(cattle.remarks)}"></div></div>
+                        </div>
+
+                        <div th:if="${slaughter != null}" class="alert alert-warning mt-3 mb-0" style="font-size:12.5px">
+                            已完成屠宰：记录 <strong class="mono" th:text="${slaughter.recordNo}"></strong>，
+                            屠宰时间 <strong th:text="${@view.dt(slaughter.slaughterTime)}"></strong>，
+                            胴体重量 <strong th:text="${@view.kg(slaughter.carcassWeight)}"></strong>。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 肉品批次 -->
+                <div class="card mb-3" th:if="${!#lists.isEmpty(meatBatches)}">
+                    <div class="card-header">关联肉品批次（<span th:text="${#lists.size(meatBatches)}"></span> 批）</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead>
+                            <tr>
+                                <th>批次编号</th><th>部位</th><th class="num">重量</th><th>商户</th>
+                                <th>分割时间</th><th>状态</th><th>鲜度（屠宰至现在/签收/上桌）</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="b : ${meatBatches}">
+                                <td class="mono" th:text="${b.batchNo}"></td>
+                                <td th:text="${b.cutType.label}"></td>
+                                <td class="num" th:text="${@view.num(b.weightKg)} + ' kg'"></td>
+                                <td th:text="${b.merchant == null ? '未分配' : b.merchant.name}"></td>
+                                <td th:text="${@view.dt(b.splitTime)}"></td>
+                                <td>
+                                    <span class="badge-status"
+                                          th:classappend="'badge-soft-' + ${b.status.color}"
+                                          th:text="${b.status.label}"></span>
+                                </td>
+                                <td style="font-size:12.5px">
+                                    <span th:with="f=${freshnessByBatch[b.id]}">
+                                        <span th:if="${f != null}">
+                                            <span th:text="${@view.duration(f.toNowMinutes)}"></span>
+                                            <span th:text="' / ' + ${@view.duration(f.toSignedMinutes)}"></span>
+                                            <span th:text="' / ' + ${@view.duration(f.toServedMinutes)}"></span>
+                                        </span>
+                                        <span th:if="${f == null}" class="text-muted">未出库</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 时间轴 -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>
+                            业务时间轴
+                            <span class="text-muted fw-normal" style="font-size:12px"
+                                  th:text="${timelineAscending} ? '最早在前' : '最新在前'"></span>
+                        </span>
+                        <div class="d-flex gap-1">
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:classappend="${timelineAscending} ? '' : 'active'"
+                               th:href="@{/cattle/{id}(id=${cattle.id}, order='desc')}">
+                                <i class="bi bi-sort-down"></i> 最新在前
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:classappend="${timelineAscending} ? 'active' : ''"
+                               th:href="@{/cattle/{id}(id=${cattle.id}, order='asc')}">
+                                <i class="bi bi-sort-up"></i> 最早在前
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <ul class="timeline">
+                            <li class="timeline-item" th:each="item : ${timeline}"
+                                th:classappend="${item.color == 'success'} ? 'is-success'
+                                               : (${item.color == 'warning'} ? 'is-warning'
+                                               : (${item.color == 'info'} ? 'is-info'
+                                               : (${item.color == 'dark'} ? 'is-dark' : 'is-muted')))">
+                                <div class="timeline-time" th:text="${item.timeText}"></div>
+                                <div class="timeline-title">
+                                    <span class="badge-soft-info badge-status me-1" th:text="${item.category}"></span>
+                                    <span th:text="${item.title}"></span>
+                                </div>
+                                <div class="timeline-detail" th:text="${item.detail}"></div>
+                            </li>
+                        </ul>
+                        <div th:if="${#lists.isEmpty(timeline)}" class="empty-state">暂无业务记录</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- 用途分流 -->
+                <div class="card mb-3">
+                    <div class="card-header">用途分流 / 状态转换</div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(allowedTargets)}" class="empty-state">
+                            当前状态为终态，不能再转换。
+                        </div>
+                        <form th:if="${!#lists.isEmpty(allowedTargets)}" method="post"
+                              th:action="@{/cattle/{id}/status(id=${cattle.id})}">
+                            <label class="form-label">目标状态</label>
+                            <select name="targetStatus" class="form-select mb-2" required>
+                                <option th:each="t : ${allowedTargets}" th:value="${t}" th:text="${t.label}"></option>
+                            </select>
+                            <label class="form-label">变更原因 <span class="text-danger">*</span></label>
+                            <textarea name="reason" class="form-control mb-2" rows="2" required
+                                      placeholder="例如：按今日火锅店订单安排屠宰"></textarea>
+                            <button class="btn btn-brand btn-sm w-100" type="submit">
+                                <i class="bi bi-arrow-left-right"></i> 执行状态转换
+                            </button>
+                        </form>
+                        <div class="form-text mt-2">
+                            仅允许：在栏⇄隔离、在栏⇄留种、在栏⇄待宰、待宰→已屠宰。所有转换均留痕。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 栏舍分配 -->
+                <div class="card mb-3" th:if="${cattle.alive}">
+                    <div class="card-header">栏舍分配</div>
+                    <div class="card-body">
+                        <form method="post" th:action="@{/cattle/{id}/pen(id=${cattle.id})}">
+                            <select name="penId" class="form-select mb-2">
+                                <option value="">释放栏舍占用</option>
+                                <option th:each="p : ${pens}" th:value="${p.id}"
+                                        th:selected="${cattle.pen != null and cattle.pen.id == p.id}"
+                                        th:text="${p.penNo} + ' · 容量 ' + ${p.capacity}"></option>
+                            </select>
+                            <button class="btn btn-outline-secondary btn-sm w-100" type="submit">保存栏舍变更</button>
+                        </form>
+                        <a class="btn btn-outline-secondary btn-sm w-100 mt-2"
+                           th:href="@{/holding/cattle/{id}(id=${cattle.id})}">
+                            <i class="bi bi-house-heart"></i> 进入蓄养管理
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 状态留痕 -->
+                <div class="card">
+                    <div class="card-header">状态变更留痕</div>
+                    <div class="card-body p-0">
+                        <div th:if="${#lists.isEmpty(statusLogs)}" class="empty-state">暂无记录</div>
+                        <table th:unless="${#lists.isEmpty(statusLogs)}" class="table mb-0">
+                            <tbody>
+                            <tr th:each="log : ${statusLogs}">
+                                <td style="font-size:12.5px">
+                                    <div>
+                                        <span th:text="${log.fromStatus == null ? '—' : log.fromStatus.label}"></span>
+                                        →
+                                        <strong th:text="${log.toStatus.label}"></strong>
+                                    </div>
+                                    <div class="text-muted" th:text="${@view.dt(log.changeTime)}"></div>
+                                    <div class="text-muted" th:text="${log.reason}"></div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

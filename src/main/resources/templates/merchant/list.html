@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('商户与订单')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('merchant')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('商户与订单', '餐饮商户、供货订单与履约情况')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">餐饮商户（<span th:text="${#lists.size(merchants)}"></span> 家）</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>编码</th><th>名称</th><th>业态</th><th class="num">订单数</th></tr></thead>
+                            <tbody>
+                            <tr th:each="m : ${merchants}">
+                                <td class="mono" th:text="${m.code}"></td>
+                                <td><a th:href="@{/merchants/{id}(id=${m.id})}" th:text="${m.name}"></a></td>
+                                <td th:text="${@view.orDash(m.category)}"></td>
+                                <td class="num" th:text="${orderCountByMerchant[m.id] == null ? 0 : orderCountByMerchant[m.id]}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">
+                        <span>供货订单（<span th:text="${#lists.size(orders)}"></span> 单）</span>
+                        <a class="btn btn-sm btn-brand" th:href="@{/merchants/orders/new}">
+                            <i class="bi bi-plus-lg"></i> 新建订单
+                        </a>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                            <tr><th>订单号</th><th>商户</th><th>下单时间</th><th>要求送达</th>
+                                <th>明细</th><th class="num">金额</th><th>状态</th><th>操作</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(orders)}">
+                                <td colspan="8" class="empty-state">暂无订单</td>
+                            </tr>
+                            <tr th:each="o : ${orders}">
+                                <td class="mono" th:text="${o.orderNo}"></td>
+                                <td th:text="${o.merchant.name}"></td>
+                                <td th:text="${@view.dt(o.orderTime)}"></td>
+                                <td th:text="${@view.dt(o.requiredTime)}"></td>
+                                <td style="font-size:12px">
+                                    <span th:each="it : ${itemsByOrder[o.id]}"
+                                          th:text="${it.cutType.label} + ' ' + ${@view.num(it.demandWeight)} + 'kg；'"></span>
+                                </td>
+                                <td class="num" th:text="${@view.money(o.totalAmount)}"></td>
+                                <td><span class="badge-status" th:classappend="'badge-soft-' + ${o.status.color}"
+                                          th:text="${o.status.label}"></span></td>
+                                <td>
+                                    <form th:if="${o.status.name() == 'CREATED'}" method="post"
+                                          th:action="@{/merchants/orders/{id}/confirm(id=${o.id})}">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">确认</button>
+                                    </form>
+                                    <form th:if="${o.status.name() == 'CREATED' or o.status.name() == 'CONFIRMED'}"
+                                          method="post" th:action="@{/merchants/orders/{id}/cancel(id=${o.id})}">
+                                        <input type="hidden" name="reason" value="商户临时调整">
+                                        <button class="btn btn-sm btn-outline-secondary mt-1" type="submit">取消</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

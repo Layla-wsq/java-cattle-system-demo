@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 黄牛蓄养管理与屠宰溯源系统'">CHMSTS</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/logo.svg}">
+    <script>
+        // 在首帧之前应用上次的折叠状态，避免页面闪一下再收起
+        (function () {
+            try {
+                if (localStorage.getItem('chmsts.sidebar') === 'collapsed') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch (e) {
+                /* localStorage 不可用时保持展开 */
+            }
+        })();
+    </script>
+</head>
+<body>
+
+<!-- 侧边导航 -->
+<nav th:fragment="sidebar(active)" class="sidebar" id="sidebarNav">
+    <button type="button" id="sidebarToggle" class="sidebar-handle"
+            title="折叠侧边栏" aria-label="折叠侧边栏" aria-controls="sidebarNav" aria-expanded="true">
+        <i class="bi bi-chevron-left"></i>
+    </button>
+    <div class="sidebar-brand">
+        <img class="logo" th:src="@{/img/logo.svg}" alt="CHMSTS 标志">
+        <div class="brand-text">
+            <div class="brand-title">黄牛蓄养与屠宰溯源</div>
+            <div class="brand-sub">现场演示版 · V0.1 Demo</div>
+        </div>
+    </div>
+    <div class="sidebar-nav">
+        <div class="sidebar-section">经营</div>
+        <a th:href="@{/}" th:classappend="${active == 'dashboard'} ? 'active' : ''">
+            <i class="bi bi-speedometer2"></i><span>经营总览</span>
+        </a>
+        <a th:href="@{/cattle}" th:classappend="${active == 'cattle'} ? 'active' : ''">
+            <i class="bi bi-clipboard2-pulse"></i><span>黄牛档案</span>
+        </a>
+        <a th:href="@{/transport-batches}" th:classappend="${active == 'transport'} ? 'active' : ''">
+            <i class="bi bi-truck"></i><span>调运批次</span>
+        </a>
+
+        <div class="sidebar-section">蓄养</div>
+        <a th:href="@{/holding}" th:classappend="${active == 'holding'} ? 'active' : ''">
+            <i class="bi bi-house-heart"></i><span>蓄养管理</span>
+        </a>
+        <a th:href="@{/breeding}" th:classappend="${active == 'breeding'} ? 'active' : ''">
+            <i class="bi bi-heart-pulse"></i><span>留种管理</span>
+        </a>
+
+        <div class="sidebar-section">屠宰与流通</div>
+        <a th:href="@{/slaughter}" th:classappend="${active == 'slaughter'} ? 'active' : ''">
+            <i class="bi bi-scissors"></i><span>屠宰管理</span>
+        </a>
+        <a th:href="@{/meat}" th:classappend="${active == 'meat'} ? 'active' : ''">
+            <i class="bi bi-grid-3x3-gap"></i><span>肉品管理</span>
+        </a>
+        <a th:href="@{/merchants}" th:classappend="${active == 'merchant'} ? 'active' : ''">
+            <i class="bi bi-shop"></i><span>商户与订单</span>
+        </a>
+        <a th:href="@{/delivery}" th:classappend="${active == 'delivery'} ? 'active' : ''">
+            <i class="bi bi-bicycle"></i><span>配送管理</span>
+        </a>
+
+        <div class="sidebar-section">追溯与系统</div>
+        <a th:href="@{/trace}" th:classappend="${active == 'trace'} ? 'active' : ''">
+            <i class="bi bi-search"></i><span>溯源查询</span>
+        </a>
+        <a th:href="@{/demo}" th:classappend="${active == 'demo'} ? 'active' : ''">
+            <i class="bi bi-database-gear"></i><span>Demo 数据管理</span>
+        </a>
+    </div>
+    <div class="sidebar-footer">
+        演示系统 · 数据为程序生成
+    </div>
+</nav>
+
+<!-- 顶部栏 -->
+<header th:fragment="topbar(title, subtitle)" class="topbar">
+    <div>
+        <h1 th:text="${title}">页面标题</h1>
+        <div class="subtitle" th:text="${subtitle}">页面说明</div>
+    </div>
+    <div class="topbar-right">
+        <span class="badge-status badge-soft-info">
+            时效目标 <span th:text="${freshnessLimit}">240</span> 分钟
+        </span>
+        <span>
+            <i class="bi bi-person-circle"></i> 经营者（V0.1 单角色）
+        </span>
+    </div>
+</header>
+
+<!-- 提示信息 -->
+<div th:fragment="messages" class="mb-3">
+    <div th:if="${successMessage}" class="alert alert-success d-flex align-items-start gap-2 mb-2">
+        <i class="bi bi-check-circle-fill"></i>
+        <div th:text="${successMessage}"></div>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger d-flex align-items-start gap-2 mb-2">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div th:text="${errorMessage}"></div>
+    </div>
+</div>
+
+<!-- 脚本 -->
+<div th:fragment="scripts">
+    <script th:src="@{/vendor/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/echarts.min.js}"></script>
+    <script>
+        // 侧边栏折叠：状态存 localStorage，跨页面保持；折叠后仅显示图标
+        (function () {
+            var KEY = 'chmsts.sidebar';
+            var root = document.documentElement;
+            var button = document.getElementById('sidebarToggle');
+            var nav = document.getElementById('sidebarNav');
+
+            // 折叠后靠原生 title 提示补足文字信息
+            if (nav) {
+                Array.prototype.forEach.call(nav.querySelectorAll('a'), function (link) {
+                    var label = link.querySelector('span');
+                    if (label && label.textContent.trim()) {
+                        link.setAttribute('title', label.textContent.trim());
+                    }
+                });
+            }
+
+            if (!button) { return; }
+
+            function sync() {
+                var collapsed = root.classList.contains('sidebar-collapsed');
+                var text = collapsed ? '展开侧边栏' : '折叠侧边栏';
+                button.setAttribute('title', text);
+                button.setAttribute('aria-label', text);
+                button.setAttribute('aria-expanded', String(!collapsed));
+                var icon = button.querySelector('i');
+                if (icon) {
+                    // 收起后箭头朝右（提示"向右展开"），展开时箭头朝左（提示"向左收起"）
+                    icon.className = collapsed ? 'bi bi-chevron-right' : 'bi bi-chevron-left';
+                }
+            }
+
+            button.addEventListener('click', function () {
+                root.classList.toggle('sidebar-collapsed');
+                try {
+                    localStorage.setItem(KEY, root.classList.contains('sidebar-collapsed') ? 'collapsed' : 'expanded');
+                } catch (e) {
+                    /* 忽略隐私模式下的写入失败 */
+                }
+                sync();
+                // 侧边栏宽度变化后，页面上的图表需要重新计算尺寸
+                setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 180);
+            });
+
+            sync();
+        })();
+    </script>
+</div>
+
+</body>
+</html>

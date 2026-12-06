@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('新建屠宰计划')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('slaughter')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('新建屠宰计划', '仅「待屠宰」状态的黄牛可以创建屠宰计划')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">计划信息</div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(pendingCattle)}" class="alert alert-warning">
+                            当前没有「待屠宰」状态的黄牛。请先在黄牛详情页执行「在栏蓄养 → 待屠宰」的用途分流。
+                        </div>
+                        <form method="post" th:action="@{/slaughter/plan}" th:object="${form}">
+                            <div class="mb-3">
+                                <label class="form-label">待宰黄牛 <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{cattleId}"
+                                        th:classappend="${#fields.hasErrors('cattleId')} ? 'is-invalid'">
+                                    <option value="">请选择待屠宰黄牛</option>
+                                    <option th:each="c : ${pendingCattle}" th:value="${c.id}"
+                                            th:text="${c.cattleNo} + ' · ' + ${c.breed} + ' · ' + ${@view.kg(c.currentWeight)} + ' · ' + ${c.pen == null ? '无栏舍' : c.pen.penNo}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{cattleId}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">计划屠宰时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" th:field="*{planTime}"
+                                       th:classappend="${#fields.hasErrors('planTime')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{planTime}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">关联餐饮商户订单（可选）</label>
+                                <select class="form-select" th:field="*{supplyOrderId}">
+                                    <option value="">不关联</option>
+                                    <option th:each="o : ${openOrders}" th:value="${o.id}"
+                                            th:text="${o.orderNo} + ' · ' + ${o.merchant.name} + ' · 要求送达 ' + ${@view.dt(o.requiredTime)}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">备注</label>
+                                <input type="text" class="form-control" th:field="*{note}">
+                            </div>
+                            <button class="btn btn-brand" type="submit">创建屠宰计划</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/slaughter}">取消</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">流程说明</div>
+                    <div class="card-body" style="font-size:13px">
+                        <ol class="mb-0 ps-3" style="line-height:1.9">
+                            <li>创建屠宰计划（状态：已计划）</li>
+                            <li>登记宰前检查结论（状态：宰前检查合格）</li>
+                            <li>确认屠宰完成，登记实际屠宰时间与胴体重量</li>
+                            <li>系统自动将黄牛置为「已屠宰」并释放栏舍</li>
+                            <li>进入肉品分割页面登记各部位重量</li>
+                        </ol>
+                        <div class="alert alert-info mt-3 mb-0" style="font-size:12.5px">
+                            已屠宰黄牛禁止重复屠宰；隔离观察中的黄牛不能直接进入屠宰流程。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

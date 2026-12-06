@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('溯源查询')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('trace')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('肉品溯源查询', '通过编号反查来源黄牛与完整业务链路')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="get" th:action="@{/trace}" class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <label class="form-label">溯源关键字</label>
+                        <input type="text" name="keyword" class="form-control" th:value="${keyword}"
+                               placeholder="支持：黄牛编号 CHM-… / 耳标 DEMO… / 调运批次 TB-… / 屠宰记录 SL-… / 肉品批次 MB-…">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-brand w-100" type="submit">
+                            <i class="bi bi-search"></i> 查询
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <a class="btn btn-outline-secondary w-100" th:href="@{/trace}">清空</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">支持的查询类型</div>
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>类型</th><th>编号格式</th><th>结果</th></tr></thead>
+                            <tbody>
+                            <tr><td>黄牛编号</td><td class="mono">CHM-YYYY-NNNN</td><td>该黄牛的完整溯源链</td></tr>
+                            <tr><td>耳标编号</td><td class="mono">DEMO######</td><td>该黄牛的完整溯源链</td></tr>
+                            <tr><td>调运批次编号</td><td class="mono">TB-YYYYMMDD-NN</td><td>批次信息与批次内黄牛列表</td></tr>
+                            <tr><td>屠宰记录编号</td><td class="mono">SL-YYYYMMDD-NNN</td><td>该屠宰记录对应黄牛的完整链路</td></tr>
+                            <tr><td>肉品批次编号</td><td class="mono">MB-YYYYMMDD-NNNN</td><td>反查来源黄牛、屠宰与配送去向</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">使用建议</div>
+                    <div class="card-body" style="font-size:12.8px; line-height:1.9">
+                        <p class="mb-2">答辩演示时可按以下顺序展示溯源能力：</p>
+                        <ol class="ps-3 mb-0">
+                            <li>在「肉品管理」中复制一个肉品批次编号</li>
+                            <li>在溯源页查询该编号，展示反向追溯结果</li>
+                            <li>点击来源黄牛，查看入场与蓄养记录</li>
+                            <li>展开配送与时效信息，说明四小时鲜度指标</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Demo 演示 profile：启动时重新生成一套全新的合成数据，保证时效场景永远"新鲜"。
+# 用法： java -jar target\chmsts-0.1.0-SNAPSHOT.jar --spring.profiles.active=demo
+chmsts:
+  demo:
+    enabled: true
+    reset-on-start: true
+    auto-export: true
+
+logging:
+  level:
+    com.chmsts.synthetic: DEBUG

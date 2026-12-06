@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('调运批次')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('transport')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('调运批次', '外地采购与跨省调运记录，一个批次对应多头黄牛')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>批次列表 <span class="text-muted fw-normal" style="font-size:12px"
+                                     th:text="'共 ' + ${#lists.size(batches)} + ' 批'"></span></span>
+            </div>
+            <div class="table-wrap">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr>
+                        <th>批次编号</th><th>供应商</th><th>产地</th><th>车牌</th>
+                        <th>发车时间</th><th>到场时间</th><th class="num">黄牛数</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${batches}">
+                        <td class="mono"><a th:href="@{/transport-batches/{id}(id=${b.id})}" th:text="${b.batchNo}"></a></td>
+                        <td th:text="${b.supplier.name}"></td>
+                        <td th:text="${b.originProvince} + ' · ' + ${b.originCity}"></td>
+                        <td class="mono" th:text="${b.vehicleNo}"></td>
+                        <td th:text="${@view.dt(b.departTime)}"></td>
+                        <td th:text="${@view.dt(b.arriveTime)}"></td>
+                        <td class="num" th:text="${cattleCount[b.id] == null ? 0 : cattleCount[b.id]}"></td>
+                        <td><a class="btn btn-sm btn-outline-secondary" th:href="@{/transport-batches/{id}(id=${b.id})}">查看</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">供应商</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>编码</th><th>名称</th><th>所在地</th><th>联系人</th></tr></thead>
+                    <tbody>
+                    <tr th:each="s : ${suppliers}">
+                        <td class="mono" th:text="${s.code}"></td>
+                        <td th:text="${s.name}"></td>
+                        <td th:text="${s.province} + ' · ' + ${s.city}"></td>
+                        <td th:text="${@view.orDash(s.contactName)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('批次溯源')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('trace')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('调运批次 ' + ${batch.batchNo}, '批次内黄牛的溯源入口')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-3" style="font-size:13px">
+                    <div class="col-md-3"><span class="text-muted">供应商</span>
+                        <div th:text="${batch.supplier.name}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">产地</span>
+                        <div th:text="${batch.originProvince} + ' · ' + ${batch.originCity}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">到场时间</span>
+                        <div th:text="${@view.dt(batch.arriveTime)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">批次黄牛</span>
+                        <div th:text="${#lists.size(batchCattle)} + ' 头'"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">批次内黄牛（点击进入单牛溯源）</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>编号</th><th>耳标</th><th>品种</th><th>状态</th>
+                    <th class="num">入场体重</th><th>入场时间</th><th>溯源</th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${batchCattle}">
+                        <td class="mono" th:text="${c.cattleNo}"></td>
+                        <td class="mono" th:text="${c.earTag}"></td>
+                        <td th:text="${c.breed}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${c.status.color}"
+                                  th:text="${c.status.label}"></span></td>
+                        <td class="num" th:text="${@view.num(c.arrivalWeight)}"></td>
+                        <td th:text="${@view.dt(c.arrivalTime)}"></td>
+                        <td><a class="btn btn-sm btn-outline-secondary"
+                               th:href="@{/trace(keyword=${c.cattleNo})}">查看</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

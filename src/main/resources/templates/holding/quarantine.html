@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('隔离观察')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('holding')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('隔离观察', '隔离中的黄牛需持续观察，隔离期间禁止直接屠宰')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+        <div class="card">
+            <div class="card-header">
+                <span>隔离观察中（<span th:text="${#lists.size(quarantined)}"></span> 头）</span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/holding}">返回蓄养管理</a>
+            </div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead>
+                    <tr><th>编号</th><th>耳标</th><th>品种</th><th>栏舍</th><th>入场时间</th>
+                        <th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(quarantined)}">
+                        <td colspan="6" class="empty-state">当前没有隔离观察的黄牛</td>
+                    </tr>
+                    <tr th:each="c : ${quarantined}">
+                        <td class="mono"><a th:href="@{/cattle/{id}(id=${c.id})}" th:text="${c.cattleNo}"></a></td>
+                        <td class="mono" th:text="${c.earTag}"></td>
+                        <td th:text="${c.breed}"></td>
+                        <td th:text="${c.pen == null ? '—' : c.pen.penNo}"></td>
+                        <td th:text="${@view.dt(c.arrivalTime)}"></td>
+                        <td>
+                            <form method="post" th:action="@{/cattle/{id}/status(id=${c.id})}" class="d-flex gap-1">
+                                <input type="hidden" name="targetStatus" value="HOLDING">
+                                <input type="text" name="reason" class="form-control form-control-sm"
+                                       placeholder="解除隔离原因" style="max-width:180px">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">解除隔离</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('肉品分割登记')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('meat')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('肉品分割登记', '按部位登记分割重量，合计不得超过胴体重量')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span>屠宰记录 <span class="mono" th:text="${record.recordNo}"></span></span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/slaughter/{id}(id=${record.id})}">返回屠宰记录</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3" style="font-size:13px">
+                    <div class="col-md-3"><span class="text-muted">来源黄牛</span>
+                        <div class="mono" th:text="${record.cattle.cattleNo}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">胴体重量</span>
+                        <div th:text="${@view.kg(record.carcassWeight)}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">已分割</span>
+                        <div th:text="${@view.kg(record.carcassWeight.subtract(remaining))}"></div></div>
+                    <div class="col-md-3"><span class="text-muted">剩余可分割</span>
+                        <div class="fw-semibold text-danger" th:text="${@view.kg(remaining)}"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" th:action="@{/meat/split}" th:object="${form}">
+            <input type="hidden" th:field="*{slaughterRecordId}">
+            <div class="card">
+                <div class="card-header">
+                    <span>部位分割明细</span>
+                    <span class="text-muted fw-normal" style="font-size:12.5px">
+                        本次合计：<strong id="sumWeight">0.00</strong> kg
+                    </span>
+                </div>
+                <div class="table-wrap">
+                    <table class="table mb-0">
+                        <thead>
+                        <tr><th style="width:180px">部位</th><th style="width:160px">分割重量（kg）</th>
+                            <th style="width:220px">供货商户</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row, i : ${form.rows}">
+                            <td>
+                                <input type="hidden" th:field="*{rows[__${i.index}__].cutType}">
+                                <span class="fw-semibold" th:text="${row.cutType.label}"></span>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm w-input"
+                                       th:field="*{rows[__${i.index}__].weightKg}" placeholder="0.00">
+                            </td>
+                            <td>
+                                <select class="form-select form-select-sm"
+                                        th:field="*{rows[__${i.index}__].merchantId}">
+                                    <option value="">暂不分配</option>
+                                    <option th:each="m : ${merchants}" th:value="${m.id}" th:text="${m.name}"></option>
+                                </select>
+                            </td>
+                            <td class="text-muted" style="font-size:12px">
+                                <span th:if="${row.cutType.name() == 'DIAOLONG'}">牛背最长肌，火锅高频部位</span>
+                                <span th:if="${row.cutType.name() == 'SHIBING'}">肩胛部位</span>
+                                <span th:if="${row.cutType.name() == 'SHIREN'}">肩胛内侧</span>
+                                <span th:if="${row.cutType.name() == 'NENROU'}">后腿瘦肉，产量较大</span>
+                                <span th:if="${row.cutType.name() == 'WUHUA_ZHI'}">后腱部位</span>
+                                <span th:if="${row.cutType.name() == 'SANHUA_ZHI'}">前腱部位</span>
+                                <span th:if="${row.cutType.name() == 'XIONGKOU_LAO'}">胸前脂肪层</span>
+                                <span th:if="${row.cutType.name() == 'NIUNAN'}">牛腩，适合炖煮</span>
+                                <span th:if="${row.cutType.name() == 'OTHER'}">其他剩余部位</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div class="text-muted" style="font-size:12.5px">
+                        留空或填 0 表示本次不产出该部位；合计超过剩余可分割重量时服务端会拒绝保存。
+                    </div>
+                    <button class="btn btn-brand" type="submit">
+                        <i class="bi bi-check2"></i> 保存分割记录
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div class="card mt-3" th:if="${!#lists.isEmpty(existing)}">
+            <div class="card-header">已登记的分割批次</div>
+            <div class="table-wrap">
+                <table class="table mb-0">
+                    <thead><tr><th>批次编号</th><th>部位</th><th class="num">重量</th><th>商户</th><th>状态</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${existing}">
+                        <td class="mono" th:text="${m.batchNo}"></td>
+                        <td th:text="${m.cutType.label}"></td>
+                        <td class="num" th:text="${@view.num(m.weightKg)}"></td>
+                        <td th:text="${m.merchant == null ? '未分配' : m.merchant.name}"></td>
+                        <td><span class="badge-status" th:classappend="'badge-soft-' + ${m.status.color}"
+                                  th:text="${m.status.label}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+    const remaining = /*[[${remaining}]]*/ 0;
+    const inputs = document.querySelectorAll('.w-input');
+    const sumEl = document.getElementById('sumWeight');
+
+    function refresh() {
+        let total = 0;
+        inputs.forEach(i => {
+            const v = parseFloat(i.value);
+            if (!isNaN(v) && v > 0) total += v;
+        });
+        sumEl.textContent = total.toFixed(2);
+        if (total > Number(remaining) + 1e-6) {
+            sumEl.classList.add('text-danger');
+            sumEl.classList.remove('text-success');
+        } else {
+            sumEl.classList.remove('text-danger');
+            sumEl.classList.add('text-success');
+        }
+    }
+
+    inputs.forEach(i => i.addEventListener('input', refresh));
+    refresh();
+</script>
+</body>
+</html>

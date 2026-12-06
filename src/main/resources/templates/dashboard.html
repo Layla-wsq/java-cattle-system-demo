@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('经营总览')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('dashboard')}"></nav>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('经营总览', '黄牛库存、蓄养、屠宰与肉品时效的整体经营视图')}"></header>
+
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <!-- 指标卡 -->
+        <div class="stat-grid">
+            <div class="stat-card accent">
+                <div class="label"><i class="bi bi-collection"></i> 累计入场黄牛</div>
+                <div class="value" th:text="${stats.totalCattle}">0<span class="unit">头</span></div>
+                <div class="hint">
+                    今日入场 <strong th:text="${stats.todayArrivalCount}">0</strong> 头
+                </div>
+            </div>
+            <div class="stat-card ok">
+                <div class="label"><i class="bi bi-house-door"></i> 当前在栏</div>
+                <div class="value" th:text="${stats.holdingCount}">0</div>
+                <div class="hint">
+                    栏舍占用 <strong th:text="${#numbers.formatDecimal(stats.penUsagePercent, 1, 1)}">0</strong>%
+                    （<span th:text="${stats.penOccupancy}">0</span>/<span th:text="${stats.penCapacity}">0</span>）
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="bi bi-hourglass-split"></i> 待屠宰</div>
+                <div class="value" th:text="${stats.pendingSlaughterCount}">0</div>
+                <div class="hint">今日屠宰 <strong th:text="${stats.todaySlaughterCount}">0</strong> 头</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="label"><i class="bi bi-shield-exclamation"></i> 隔离观察</div>
+                <div class="value" th:text="${stats.quarantinedCount}">0</div>
+                <div class="hint">隔离期间禁止直接屠宰</div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="bi bi-heart-pulse"></i> 留种繁育</div>
+                <div class="value" th:text="${stats.breedingCount}">0</div>
+                <div class="hint">已屠宰累计 <strong th:text="${stats.slaughteredCount}">0</strong> 头</div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="bi bi-box-seam"></i> 待配送肉品批次</div>
+                <div class="value" th:text="${stats.pendingDeliveryCount}">0</div>
+                <div class="hint">已分割、未出库</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="label"><i class="bi bi-alarm"></i> 临近时效上限</div>
+                <div class="value" th:text="${stats.nearLimitCount}">0</div>
+                <div class="hint">
+                    <span th:text="${freshnessNear}">180</span>—
+                    <span th:text="${freshnessLimit}">240</span> 分钟
+                </div>
+            </div>
+            <div class="stat-card danger">
+                <div class="label"><i class="bi bi-exclamation-octagon"></i> 已超出时效目标</div>
+                <div class="value" th:text="${stats.overdueCount}">0</div>
+                <div class="hint">超过 <span th:text="${freshnessLimit}">240</span> 分钟未上桌</div>
+            </div>
+        </div>
+
+        <!-- 待办与预警 -->
+        <div class="row g-3 mb-3">
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <span><i class="bi bi-list-task"></i> 待办事项</span>
+                        <span class="text-muted fw-normal" style="font-size:12px"
+                              th:text="${#lists.size(stats.todos)} + ' 项'">0</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div th:if="${#lists.isEmpty(stats.todos)}" class="empty-state">暂无待办事项</div>
+                        <table th:unless="${#lists.isEmpty(stats.todos)}" class="table table-hover mb-0">
+                            <tbody>
+                            <tr th:each="todo : ${stats.todos}">
+                                <td style="width:44px">
+                                    <i class="bi"
+                                       th:classappend="${todo.level == 'DANGER'} ? 'bi-exclamation-octagon-fill text-danger'
+                                                       : (${todo.level == 'WARNING'} ? 'bi-exclamation-triangle-fill text-warning'
+                                                       : 'bi-info-circle-fill text-primary')"></i>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold" th:text="${todo.title}">待办</div>
+                                    <div class="text-muted" style="font-size:12.5px" th:text="${todo.detail}">说明</div>
+                                </td>
+                                <td class="text-end" style="width:110px">
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{${todo.link}}"
+                                       th:text="${todo.linkText}">处理</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <span><i class="bi bi-bell"></i> 异常预警</span>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(stats.alerts)}" class="empty-state">当前没有异常预警</div>
+                        <div th:each="alert : ${stats.alerts}" class="d-flex gap-2 mb-3">
+                            <div>
+                                <i class="bi"
+                                   th:classappend="${alert.level == 'DANGER'} ? 'bi-exclamation-octagon-fill text-danger'
+                                                   : (${alert.level == 'WARNING'} ? 'bi-exclamation-triangle-fill text-warning'
+                                                   : 'bi-info-circle-fill text-primary')"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold" th:text="${alert.title}">预警</div>
+                                <div class="text-muted" style="font-size:12.5px" th:text="${alert.detail}">详情</div>
+                            </div>
+                            <a class="btn btn-sm btn-outline-secondary align-self-start"
+                               th:href="@{${alert.link}}" th:text="${alert.linkText}">查看</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区 -->
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">牛只状态分布</div>
+                    <div class="card-body">
+                        <div id="statusChart" class="chart-box"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">黄牛产地分布</div>
+                    <div class="card-body">
+                        <div id="originChart" class="chart-box"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">肉品供应去向分布</div>
+                    <div class="card-body">
+                        <div id="destChart" class="chart-box"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">最近七日入场及屠宰趋势</div>
+                    <div class="card-body">
+                        <div id="trendChart" class="chart-box tall"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">近期蓄养成本变化（元/日）</div>
+                    <div class="card-body">
+                        <div id="costChart" class="chart-box tall"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-muted mt-3" style="font-size:12px">
+            累计蓄养成本 <strong th:text="${@view.money(stats.totalHoldingCost)}">0</strong> 元 ·
+            累计采购金额 <strong th:text="${@view.money(stats.totalPurchaseAmount)}">0</strong> 元 ·
+            累计分割肉品 <strong th:text="${@view.num(stats.totalMeatWeight)}">0</strong> kg ·
+            在栏牛只平均蓄养 <strong th:text="${stats.avgHoldingDays}">0</strong> 天
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+    const stats = /*[[${stats}]]*/ {};
+
+    const BRAND = '#a63a2b';
+    const PALETTE = ['#a63a2b', '#d97706', '#2563eb', '#16a34a', '#6b7280', '#7c3aed', '#0d9488', '#be123c'];
+
+    function init(id, option) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const chart = echarts.init(el);
+        chart.setOption(option);
+        window.addEventListener('resize', () => chart.resize());
+    }
+
+    // 1. 状态分布
+    init('statusChart', {
+        tooltip: { trigger: 'item', formatter: '{b}: {c} 头 ({d}%)' },
+        legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11.5 } },
+        color: PALETTE,
+        series: [{
+            type: 'pie',
+            radius: ['42%', '66%'],
+            center: ['50%', '44%'],
+            avoidLabelOverlap: true,
+            itemStyle: { borderColor: '#fff', borderWidth: 2 },
+            label: { formatter: '{b}\n{c}', fontSize: 11 },
+            data: (stats.statusDistribution || []).map(d => ({ name: d.name, value: d.value }))
+        }]
+    });
+
+    // 2. 产地分布
+    init('originChart', {
+        grid: { left: 8, right: 16, top: 20, bottom: 8, containLabel: true },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        xAxis: { type: 'category', data: (stats.originDistribution || []).map(d => d.name),
+                 axisLabel: { fontSize: 11 }, axisTick: { show: false } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { color: '#eef1f4' } } },
+        series: [{
+            type: 'bar', barMaxWidth: 34,
+            itemStyle: { color: BRAND, borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: 'top', fontSize: 11 },
+            data: (stats.originDistribution || []).map(d => d.value)
+        }]
+    });
+
+    // 3. 肉品去向
+    init('destChart', {
+        grid: { left: 8, right: 24, top: 12, bottom: 8, containLabel: true },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        xAxis: { type: 'value', axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { color: '#eef1f4' } } },
+        yAxis: {
+            type: 'category',
+            data: (stats.destinationDistribution || []).map(d => d.name),
+            axisLabel: { fontSize: 10.5, width: 96, overflow: 'truncate' },
+            axisTick: { show: false }
+        },
+        series: [{
+            type: 'bar', barMaxWidth: 14,
+            itemStyle: { color: '#7c3aed', borderRadius: [0, 4, 4, 0] },
+            data: (stats.destinationDistribution || []).map(d => d.value)
+        }]
+    });
+
+    // 4. 七日趋势
+    const trend = stats.weeklyTrend || { categories: [], seriesA: [], seriesB: [] };
+    init('trendChart', {
+        grid: { left: 8, right: 20, top: 40, bottom: 8, containLabel: true },
+        tooltip: { trigger: 'axis' },
+        legend: { top: 4, itemWidth: 12, itemHeight: 8, textStyle: { fontSize: 11.5 } },
+        xAxis: { type: 'category', data: trend.categories, boundaryGap: false,
+                 axisLabel: { fontSize: 11 }, axisTick: { show: false } },
+        yAxis: { type: 'value', minInterval: 1, axisLabel: { fontSize: 11 },
+                 splitLine: { lineStyle: { color: '#eef1f4' } } },
+        series: [
+            { name: '入场数量', type: 'line', smooth: true, symbolSize: 6,
+              data: trend.seriesA, itemStyle: { color: '#16a34a' },
+              lineStyle: { width: 2 }, areaStyle: { color: 'rgba(22,163,74,.08)' } },
+            { name: '屠宰数量', type: 'line', smooth: true, symbolSize: 6,
+              data: trend.seriesB, itemStyle: { color: BRAND },
+              lineStyle: { width: 2 }, areaStyle: { color: 'rgba(166,58,43,.08)' } }
+        ]
+    });
+
+    // 5. 成本变化
+    init('costChart', {
+        grid: { left: 8, right: 20, top: 20, bottom: 8, containLabel: true },
+        tooltip: { trigger: 'axis', valueFormatter: v => Number(v).toLocaleString() + ' 元' },
+        xAxis: { type: 'category', data: (stats.costTrend || []).map(d => d.name),
+                 axisLabel: { fontSize: 11 }, axisTick: { show: false } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { color: '#eef1f4' } } },
+        series: [{
+            type: 'line', smooth: true, symbolSize: 5,
+            itemStyle: { color: '#d97706' },
+            lineStyle: { width: 2 },
+            areaStyle: { color: 'rgba(217,119,6,.10)' },
+            data: (stats.costTrend || []).map(d => d.value)
+        }]
+    });
+</script>
+</body>
+</html>

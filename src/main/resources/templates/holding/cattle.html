@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/layout :: head('蓄养明细')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: sidebar('holding')}"></nav>
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar('蓄养明细 ' + ${cattle.cattleNo}, '饲喂、健康、体重、转栏与隔离登记')}"></header>
+    <div class="app-content">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <span>
+                    <span class="mono" th:text="${cattle.cattleNo}"></span>
+                    <span class="badge-status ms-2" th:classappend="'badge-soft-' + ${cattle.status.color}"
+                          th:text="${cattle.status.label}"></span>
+                </span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/cattle/{id}(id=${cattle.id})}">完整档案</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3" style="font-size:13px">
+                    <div class="col-md-2"><span class="text-muted">品种</span><div th:text="${cattle.breed}"></div></div>
+                    <div class="col-md-2"><span class="text-muted">当前栏舍</span>
+                        <div th:text="${cattle.pen == null ? '—' : cattle.pen.penNo}"></div></div>
+                    <div class="col-md-2"><span class="text-muted">入场时间</span>
+                        <div th:text="${@view.dt(cattle.arrivalTime)}"></div></div>
+                    <div class="col-md-2"><span class="text-muted">蓄养天数</span>
+                        <div th:text="${summary.days} + ' 天'"></div></div>
+                    <div class="col-md-2"><span class="text-muted">累计成本</span>
+                        <div th:text="${@view.money(summary.totalCost)} + ' 元'"></div></div>
+                    <div class="col-md-2"><span class="text-muted">当前体重</span>
+                        <div th:text="${@view.kg(cattle.currentWeight)}"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6" th:if="${cattle.alive}">
+                <div class="card h-100">
+                    <div class="card-header">转栏</div>
+                    <div class="card-body">
+                        <form method="post" th:action="@{/holding/{id}/transfer(id=${cattle.id})}" class="d-flex gap-2">
+                            <select name="penId" class="form-select" required>
+                                <option value="">选择目标栏舍</option>
+                                <option th:each="p : ${pens}" th:value="${p.id}"
+                                        th:text="${p.penNo} + ' · 容量 ' + ${p.capacity}"></option>
+                            </select>
+                            <input type="text" name="note" class="form-control" placeholder="转栏原因（可选）">
+                            <button class="btn btn-brand" type="submit">转栏</button>
+                        </form>
+                        <div class="form-text mt-2">转栏会写入一条 0 成本的「栏舍调整」蓄养记录，保证历史可追溯。</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6" th:if="${cattle.status.name() == 'HOLDING'}">
+                <div class="card h-100">
+                    <div class="card-header">隔离观察登记</div>
+                    <div class="card-body">
+                        <form method="post" th:action="@{/holding/{id}/quarantine(id=${cattle.id})}" class="d-flex gap-2">
+                            <input type="text" name="reason" class="form-control" required
+                                   placeholder="如：采食下降、精神沉郁">
+                            <button class="btn btn-outline-secondary" type="submit">转入隔离</button>
+                        </form>
+                        <div class="form-text mt-2">隔离后状态变为「隔离观察」，隔离期间禁止直接屠宰。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-2" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#recFeed"
+                                         type="button">饲喂记录（<span th:text="${#lists.size(feedingRecords)}"></span>）</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#recHealth"
+                                         type="button">健康记录（<span th:text="${#lists.size(healthRecords)}"></span>）</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#recWeight"
+                                         type="button">体重记录（<span th:text="${#lists.size(weightRecords)}"></span>）</button></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="recFeed">
+                <div class="card">
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>日期</th><th>类型</th><th>栏舍</th><th>饲料</th>
+                            <th class="num">饲喂量</th><th class="num">饲料费</th><th class="num">看护费</th>
+                            <th class="num">其他</th><th class="num">合计</th><th>备注</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(feedingRecords)}">
+                                <td colspan="10" class="empty-state">暂无饲喂记录</td>
+                            </tr>
+                            <tr th:each="r : ${feedingRecords}">
+                                <td th:text="${@view.date(r.recordDate)}"></td>
+                                <td th:text="${r.recordKind == null ? '—' : r.recordKind.label}"></td>
+                                <td th:text="${r.pen == null ? '—' : r.pen.penNo}"></td>
+                                <td th:text="${@view.orDash(r.feedType)}"></td>
+                                <td class="num" th:text="${@view.num(r.feedKg)}"></td>
+                                <td class="num" th:text="${@view.num(r.feedCost)}"></td>
+                                <td class="num" th:text="${@view.num(r.careCost)}"></td>
+                                <td class="num" th:text="${@view.num(r.otherCost)}"></td>
+                                <td class="num" th:text="${@view.num(r.totalCost())}"></td>
+                                <td th:text="${@view.orDash(r.note)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card mt-2" th:if="${cattle.alive}">
+                    <div class="card-body">
+                        <form method="post" th:action="@{/holding/feeding}" th:object="${feedingForm}">
+                            <input type="hidden" th:field="*{cattleId}">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-2">
+                                    <label class="form-label">日期</label>
+                                    <input type="date" class="form-control" th:field="*{recordDate}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">饲料</label>
+                                    <input type="text" class="form-control" th:field="*{feedType}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">饲喂量(kg)</label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{feedKg}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">饲料费(元)</label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{feedCost}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">看护费(元)</label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{careCost}">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-brand w-100" type="submit">登记饲喂</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="recHealth">
+                <div class="card">
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>时间</th><th>类型</th><th>体温</th><th>状况</th><th>记录人</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(healthRecords)}">
+                                <td colspan="5" class="empty-state">暂无健康记录</td>
+                            </tr>
+                            <tr th:each="r : ${healthRecords}">
+                                <td th:text="${@view.dt(r.recordTime)}"></td>
+                                <td th:text="${r.recordType.label}"></td>
+                                <td th:text="${r.temperature == null ? '—' : r.temperature + '℃'}"></td>
+                                <td th:text="${@view.orDash(r.conditionDesc)}"></td>
+                                <td th:text="${@view.orDash(r.handler)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card mt-2" th:if="${cattle.alive}">
+                    <div class="card-body">
+                        <form method="post" th:action="@{/holding/health}" th:object="${healthForm}">
+                            <input type="hidden" th:field="*{cattleId}">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label">时间</label>
+                                    <input type="datetime-local" class="form-control" th:field="*{recordTime}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">类型</label>
+                                    <select class="form-select" th:field="*{recordType}">
+                                        <option th:each="t : ${healthTypes}" th:value="${t}" th:text="${t.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label">体温℃</label>
+                                    <input type="number" step="0.1" class="form-control" th:field="*{temperature}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">状况描述</label>
+                                    <input type="text" class="form-control" th:field="*{conditionDesc}">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-brand w-100" type="submit">登记观察</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="recWeight">
+                <div class="card">
+                    <div class="table-wrap">
+                        <table class="table mb-0">
+                            <thead><tr><th>时间</th><th>来源</th><th class="num">体重</th><th>备注</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(weightRecords)}">
+                                <td colspan="4" class="empty-state">暂无体重记录</td>
+                            </tr>
+                            <tr th:each="r : ${weightRecords}">
+                                <td th:text="${@view.dt(r.recordTime)}"></td>
+                                <td th:text="${r.source.label}"></td>
+                                <td class="num" th:text="${@view.num(r.weightKg)} + ' kg'"></td>
+                                <td th:text="${@view.orDash(r.note)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card mt-2" th:if="${cattle.alive}">
+                    <div class="card-body">
+                        <form method="post" th:action="@{/holding/weight}" th:object="${weightForm}">
+                            <input type="hidden" th:field="*{cattleId}">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label">称重时间</label>
+                                    <input type="datetime-local" class="form-control" th:field="*{recordTime}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">体重(kg)</label>
+                                    <input type="number" step="0.01" class="form-control" th:field="*{weightKg}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">来源</label>
+                                    <select class="form-select" th:field="*{source}">
+                                        <option th:each="s : ${weightSources}" th:value="${s}" th:text="${s.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">备注</label>
+                                    <input type="text" class="form-control" th:field="*{note}">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-brand w-100" type="submit">登记体重</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
